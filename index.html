@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gemini AI Assistant</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha512-iecdLmaskl7CVkqkXNQ/ZH/XLlvWZOJyj7Yy7tcenmpD1ypASozpmT/E0iPtmFIB46ZmdtAc9eNBvH0H/ZpiBw==" crossorigin="anonymous" referrerpolicy="no-referrer">
+  <script src="https://cdn.jsdelivr.net/npm/marked@9.1.6/marked.min.js"></script>
+  <style>
+    :root {
+      --primary: #2563eb;
+      --primary-gradient: linear-gradient(135deg, #2563eb 0%, #7c3aed 100%);
+      --accent-user: #3b82f6;
+      --accent-bot: #10b981;
+      --background: #0f172a;
+      --card-bg: rgba(30, 41, 59, 0.95);
+      --text-primary: #f8fafc;
+      --text-secondary: #cbd5e1;
+      --input-bg: #1e293b;
+      --shadow: 0 10px 25px -5px rgba(0,0,0,0.5);
+      --radius: 12px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: var(--background);
+      color: var(--text-primary);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+      line-height: 1.6;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1000px;
+      display: grid;
+      grid-template-columns: 1fr 2fr;
+      gap: 24px;
+    }
+
+    .header {
+      background: var(--card-bg);
+      border-radius: var(--radius);
+      padding: 30px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      height: fit-content;
+      position: sticky;
+      top: 20px;
+    }
+
+    .logo { display: flex; align-items: center; gap: 14px; margin-bottom: 24px; }
+
+    .logo-icon {
+      width: 50px; height: 50px;
+      background: var(--primary-gradient);
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px;
+    }
+
+    h1 {
+      font-size: 22px; font-weight: 700;
+      background: var(--primary-gradient);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .description { color: var(--text-secondary); margin-bottom: 20px; font-size: 14px; }
+
+    .features { margin: 16px 0; }
+    .feature { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; font-size: 14px; }
+    .feature i { color: var(--accent-bot); width: 18px; }
+
+    .status {
+      display: flex; align-items: center; gap: 10px;
+      padding: 12px 16px;
+      background: rgba(30,41,59,0.8);
+      border-radius: 8px;
+      margin-top: 20px;
+      border-left: 3px solid var(--accent-bot);
+      font-size: 14px;
+    }
+
+    .status-dot {
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      background: var(--accent-bot);
+      animation: pulse 1.5s infinite;
+      flex-shrink: 0;
+    }
+
+    .status-dot.offline { background: #ef4444; animation: none; }
+
+    .toggle { position: relative; display: inline-block; width: 36px; height: 20px; margin-left: auto; flex-shrink: 0; }
+    .toggle input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute; cursor: pointer;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: #475569; border-radius: 20px;
+      transition: 0.3s;
+    }
+    .slider:before {
+      position: absolute; content: "";
+      height: 14px; width: 14px;
+      left: 3px; bottom: 3px;
+      background: white; border-radius: 50%;
+      transition: 0.3s;
+    }
+    .toggle input:checked + .slider { background: var(--accent-bot); }
+    .toggle input:checked + .slider:before { transform: translateX(16px); }
+
+    /* Chat */
+    .chat-container {
+      background: var(--card-bg);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      height: 700px;
+    }
+
+    .chat-header {
+      padding: 18px 24px;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+
+    .chat-title { font-size: 17px; font-weight: 600; }
+
+    .chat-actions { display: flex; gap: 8px; }
+    .chat-actions button {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.1);
+      color: var(--text-secondary);
+      cursor: pointer;
+      font-size: 14px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      transition: all 0.2s;
+      box-shadow: none;
+      transform: none;
+    }
+    .chat-actions button:hover { color: var(--text-primary); background: rgba(255,255,255,0.1); transform: none; box-shadow: none; }
+
+    #messages {
+      flex: 1;
+      padding: 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      scrollbar-width: thin;
+      scrollbar-color: var(--primary) var(--card-bg);
+    }
+
+    #messages::-webkit-scrollbar { width: 5px; }
+    #messages::-webkit-scrollbar-track { background: transparent; }
+    #messages::-webkit-scrollbar-thumb { background: var(--primary); border-radius: 3px; }
+
+    .msg {
+      padding: 14px 18px;
+      border-radius: 18px;
+      max-width: 82%;
+      animation: messageAppear 0.25s ease-out;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    }
+
+    .user {
+      align-self: flex-end;
+      background: var(--accent-user);
+      color: white;
+      border-bottom-right-radius: 4px;
+    }
+
+    .bot {
+      align-self: flex-start;
+      background: rgba(30,41,59,0.9);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-bottom-left-radius: 4px;
+    }
+
+    .msg-header {
+      display: flex; align-items: center; gap: 8px;
+      margin-bottom: 8px;
+      font-size: 13px; font-weight: 600;
+    }
+
+    .user .msg-header { color: rgba(255,255,255,0.85); }
+    .bot .msg-header { color: var(--accent-bot); }
+
+    .msg-time {
+      font-size: 11px;
+      opacity: 0.5;
+      margin-top: 6px;
+      text-align: right;
+    }
+
+    /* Markdown styles inside bot messages */
+    .bot-content p { margin-bottom: 8px; }
+    .bot-content p:last-child { margin-bottom: 0; }
+    .bot-content ul, .bot-content ol { padding-left: 20px; margin-bottom: 8px; }
+    .bot-content li { margin-bottom: 4px; }
+    .bot-content strong { color: #fff; }
+    .bot-content code {
+      background: rgba(0,0,0,0.4);
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-family: 'Courier New', monospace;
+      font-size: 13px;
+      color: #7dd3fc;
+    }
+    .bot-content pre {
+      background: rgba(0,0,0,0.5);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 8px;
+      padding: 12px;
+      overflow-x: auto;
+      margin: 8px 0;
+    }
+    .bot-content pre code {
+      background: none;
+      padding: 0;
+      color: #e2e8f0;
+      font-size: 13px;
+    }
+    .bot-content h1, .bot-content h2, .bot-content h3 {
+      margin: 10px 0 6px;
+      color: #fff;
+    }
+    .bot-content blockquote {
+      border-left: 3px solid var(--accent-bot);
+      padding-left: 12px;
+      color: var(--text-secondary);
+      margin: 8px 0;
+    }
+
+    /* Typing indicator */
+    .typing-indicator {
+      display: none;
+      align-self: flex-start;
+      background: rgba(30,41,59,0.9);
+      border: 1px solid rgba(255,255,255,0.08);
+      padding: 14px 18px;
+      border-radius: 18px;
+      border-bottom-left-radius: 4px;
+    }
+
+    .typing-dots { display: flex; gap: 5px; align-items: center; }
+    .typing-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--accent-bot);
+      opacity: 0.6;
+      animation: typingAnimation 1.4s infinite;
+    }
+    .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+    .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+
+    /* Input */
+    .input-area {
+      padding: 16px 20px;
+      border-top: 1px solid rgba(255,255,255,0.08);
+    }
+
+    .input-row { display: flex; gap: 10px; align-items: flex-end; }
+
+    .input-wrapper { flex: 1; position: relative; }
+
+    input[type="text"] {
+      width: 100%;
+      padding: 14px 16px;
+      padding-right: 50px;
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: var(--radius);
+      font-size: 15px;
+      background: var(--input-bg);
+      color: var(--text-primary);
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    input[type="text"]:focus { border-color: var(--primary); }
+    input[type="text"]::placeholder { color: var(--text-secondary); }
+
+    .char-count {
+      position: absolute;
+      right: 12px; bottom: 14px;
+      font-size: 11px;
+      color: var(--text-secondary);
+      pointer-events: none;
+    }
+
+    .char-count.warn { color: #f59e0b; }
+    .char-count.error { color: #ef4444; }
+
+    .send-btn {
+      padding: 14px 20px;
+      border: none;
+      border-radius: var(--radius);
+      background: var(--primary-gradient);
+      color: white;
+      font-weight: 600;
+      font-size: 15px;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex; align-items: center; gap: 8px;
+      white-space: nowrap;
+    }
+
+    .send-btn:hover:not(:disabled) { opacity: 0.9; transform: translateY(-1px); }
+    .send-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+    @keyframes pulse { 0%, 100% { opacity: 0.5; } 50% { opacity: 1; } }
+    @keyframes typingAnimation { 0%, 60%, 100% { transform: translateY(0); } 30% { transform: translateY(-5px); } }
+    @keyframes messageAppear { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+    @media (max-width: 768px) {
+      .container { grid-template-columns: 1fr; }
+      .chat-container { height: 550px; }
+      .header { position: static; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div class="logo">
+        <div class="logo-icon"><i class="fas fa-robot"></i></div>
+        <h1>Gemini AI Assistant</h1>
+      </div>
+      <p class="description">Personal AI assistant powered by Google Gemini 2.0 Flash with contextual memory.</p>
+      <div class="features">
+        <div class="feature"><i class="fas fa-check-circle"></i><span>Contextual conversations</span></div>
+        <div class="feature"><i class="fas fa-check-circle"></i><span>Markdown rendering</span></div>
+        <div class="feature"><i class="fas fa-check-circle"></i><span>Code highlighting</span></div>
+        <div class="feature"><i class="fas fa-check-circle"></i><span>Chat history memory</span></div>
+      </div>
+      <div class="status" id="statusBar">
+        <div class="status-dot" id="statusDot"></div>
+        <span id="statusText">Checking connection...</span>
+        <label class="toggle" title="Enable/Disable status check">
+          <input type="checkbox" id="statusToggle" checked onchange="toggleStatusCheck()">
+          <span class="slider"></span>
+        </label>
+      </div>
+    </div>
+
+    <div class="chat-container">
+      <div class="chat-header">
+        <div class="chat-title"><i class="fas fa-comments" style="margin-right:8px;color:var(--accent-bot)"></i>Chat with Gemini</div>
+        <div class="chat-actions">
+          <button onclick="clearChat()" title="Clear chat"><i class="fas fa-broom"></i> Clear</button>
+        </div>
+      </div>
+
+      <div id="messages" aria-live="polite">
+        <div class="msg bot">
+          <div class="msg-header"><i class="fas fa-robot"></i> Gemini</div>
+          <div class="bot-content">Hello! I'm your AI assistant powered by Gemini 2.0 Flash. How can I help you today?</div>
+          <div class="msg-time" id="initTime"></div>
+        </div>
+      </div>
+
+      <div class="typing-indicator" id="typingIndicator">
+        <div class="typing-dots">
+          <div class="typing-dot"></div>
+          <div class="typing-dot"></div>
+          <div class="typing-dot"></div>
+        </div>
+      </div>
+
+      <div class="input-area">
+        <form class="input-row" onsubmit="sendMessage(); return false;" autocomplete="off">
+          <div class="input-wrapper">
+            <input type="text" id="userInput" placeholder="Type your message..." maxlength="2000" autofocus />
+            <span class="char-count" id="charCount">0/2000</span>
+          </div>
+          <button type="submit" class="send-btn" id="sendBtn">
+            <i class="fas fa-paper-plane"></i> Send
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    marked.setOptions({ breaks: true, gfm: true });
+
+    document.getElementById("initTime").textContent = getTime();
+
+    // Health check
+    async function checkHealth() {
+      try {
+        const res = await fetch("http://127.0.0.1:8000/health", { signal: AbortSignal.timeout(5000) });
+        if (res.ok) {
+          const data = await res.json();
+          document.getElementById("statusDot").className = "status-dot";
+          document.getElementById("statusBar").style.borderLeftColor = "var(--accent-bot)";
+          document.getElementById("statusText").textContent = `Connected · ${data.model}`;
+        } else {
+          setOffline();
+        }
+      } catch {
+        setOffline();
+      }
+    }
+
+    function setOffline() {
+      document.getElementById("statusDot").className = "status-dot offline";
+      document.getElementById("statusBar").style.borderLeftColor = "#ef4444";
+      document.getElementById("statusText").textContent = "Backend offline";
+    }
+
+    let healthInterval = null;
+
+    function toggleStatusCheck() {
+      const enabled = document.getElementById("statusToggle").checked;
+      if (enabled) {
+        checkHealth();
+        healthInterval = setInterval(checkHealth, 10000);
+      } else {
+        clearInterval(healthInterval);
+        healthInterval = null;
+        document.getElementById("statusDot").className = "status-dot";
+        document.getElementById("statusBar").style.borderLeftColor = "var(--accent-bot)";
+        document.getElementById("statusText").textContent = "Status check disabled";
+      }
+    }
+
+    setTimeout(() => {
+      checkHealth();
+      healthInterval = setInterval(checkHealth, 10000);
+    }, 1000);
+
+    // Char counter
+    document.getElementById("userInput").addEventListener("input", function () {
+      const len = this.value.length;
+      const counter = document.getElementById("charCount");
+      counter.textContent = `${len}/2000`;
+      counter.className = "char-count" + (len > 1800 ? " error" : len > 1500 ? " warn" : "");
+    });
+
+    function getTime() {
+      return new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    }
+
+    function scrollToBottom() {
+      const m = document.getElementById("messages");
+      m.scrollTop = m.scrollHeight;
+    }
+
+    function appendMessage(role, content) {
+      const div = document.createElement("div");
+      div.className = `msg ${role}`;
+      if (role === "user") {
+        div.innerHTML = `
+          <div class="msg-header"><i class="fas fa-user"></i> You</div>
+          <div>${escapeHtml(content)}</div>
+          <div class="msg-time">${getTime()}</div>`;
+      } else {
+        div.innerHTML = `
+          <div class="msg-header"><i class="fas fa-robot"></i> Gemini</div>
+          <div class="bot-content">${marked.parse(content)}</div>
+          <div class="msg-time">${getTime()}</div>`;
+      }
+      document.getElementById("messages").appendChild(div);
+      scrollToBottom();
+    }
+
+    function appendError(msg) {
+      const div = document.createElement("div");
+      div.className = "msg bot";
+      div.innerHTML = `
+        <div class="msg-header" style="color:#ef4444"><i class="fas fa-exclamation-triangle"></i> Error</div>
+        <div>${escapeHtml(msg)}</div>
+        <div class="msg-time">${getTime()}</div>`;
+      document.getElementById("messages").appendChild(div);
+      scrollToBottom();
+    }
+
+    function escapeHtml(text) {
+      return text.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+    }
+
+    async function sendMessage() {
+      const input = document.getElementById("userInput");
+      const msg = input.value.trim();
+      if (!msg) return;
+
+      appendMessage("user", msg);
+      input.value = "";
+      document.getElementById("charCount").textContent = "0/2000";
+
+      const sendBtn = document.getElementById("sendBtn");
+      const typing = document.getElementById("typingIndicator");
+      sendBtn.disabled = true;
+      typing.style.display = "block";
+      scrollToBottom();
+
+      const formData = new FormData();
+      formData.append("message", msg);
+
+      try {
+        const res = await fetch("http://127.0.0.1:8000/chat", { method: "POST", body: formData });
+        const data = await res.json();
+        typing.style.display = "none";
+        if (data.reply) {
+          appendMessage("bot", data.reply);
+        } else {
+          appendError(data.detail || "No response from server.");
+        }
+      } catch {
+        typing.style.display = "none";
+        appendError("Backend server बंद आहे. Terminal मध्ये हा command run कर: <code>.venv\\Scripts\\python.exe -m uvicorn main:app --reload</code>");
+      }
+
+      sendBtn.disabled = false;
+      input.focus();
+    }
+
+    async function clearChat() {
+      try {
+        await fetch("http://127.0.0.1:8000/clear", { method: "POST" });
+      } catch {}
+      const messages = document.getElementById("messages");
+      messages.innerHTML = `
+        <div class="msg bot">
+          <div class="msg-header"><i class="fas fa-robot"></i> Gemini</div>
+          <div class="bot-content">Chat cleared! How can I help you?</div>
+          <div class="msg-time">${getTime()}</div>
+        </div>`;
+    }
+  </script>
+</body>
+</html>
