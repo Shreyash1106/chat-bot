@@ -1,13 +1,19 @@
-# Gemini AI Assistant
+Gemini AI Assistant (s1.png)
 
-A conversational AI chatbot built with **FastAPI** backend and a modern **HTML/CSS/JS** frontend, powered by **Google Gemini 2.5 Flash**.
+A conversational AI chatbot built with FastAPI backend and a modern HTML/CSS/JS frontend, powered by Google Gemini 2.5 Flash.
+
+🖥️ Demo
+
+![Gemini AI Assistant Demo](s1.png)
+
+Chat with Google Gemini 2.5 Flash through a clean and responsive web interface with conversation memory, markdown rendering, and multilingual support.
 
 ---
 
 ## 🚀 Tech Stack
 
-| Layer     | Technology                  |
-|-----------|-----------------------------|
+| Layer     | Technology                   |
+|-----------|------------------------------|
 | Backend   | FastAPI (Python)             |
 | AI Model  | Google Gemini 2.5 Flash      |
 | Frontend  | HTML, CSS, JavaScript        |
